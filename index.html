@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Industrial-Grade Calculator</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        slateglass: 'rgba(20,24,28,0.55)',
+                        charcoal: '#0b0f12',
+                        'ind-orange': '#ff7a00',
+                        'ind-cobalt': '#2b8cff',
+                        'neutral-matte': '#2b2f33',
+                        'signal-red': '#ff4d4f',
+                        'signal-green': '#22c55e'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root { color-scheme: dark; }
+        html,body { height:100%; background: linear-gradient(180deg,#071018 0%, #0b0f12 100%); }
+        .glass {
+            background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+            backdrop-filter: blur(8px) saturate(120%);
+            -webkit-backdrop-filter: blur(8px) saturate(120%);
+            border: 1px solid rgba(255,255,255,0.04);
+        }
+        .btn-press { transform: translateY(2px) scale(0.996); box-shadow: inset 0 1px 0 rgba(255,255,255,0.02); }
+        .focus-ring:focus { outline: 3px solid rgba(99,102,241,0.18); outline-offset: 2px; }
+        .display-history { font-size: clamp(0.75rem, 1.5vw, 0.95rem); opacity: 0.65; }
+        .display-current { font-size: clamp(1.6rem, 4.5vw, 2.8rem); letter-spacing: -0.02em; }
+        .hover-glow:hover { box-shadow: 0 6px 18px rgba(43,140,255,0.08); }
+        .operator-hover:hover { box-shadow: 0 8px 26px rgba(255,122,0,0.06); }
+        .no-select { -webkit-user-select: none; -ms-user-select: none; user-select: none; }
+        .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", monospace; }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-6">
+    <main class="w-full max-w-md">
+        <section class="glass rounded-2xl p-5 md:p-7 shadow-2xl no-select">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h1 class="text-sm text-gray-300 font-semibold tracking-wide">INDUSTRIAL CALC</h1>
+                    <p class="text-xs text-gray-500">Precision · Accessible · Keyboard Ready</p>
+                </div>
+                <div class="flex gap-2 items-center">
+                    <div class="w-10 h-6 rounded-full bg-neutral-matte flex items-center justify-center text-xs text-gray-300">PRO</div>
+                </div>
+            </div>
+
+            <div class="rounded-xl p-4 mb-5 glass" role="region" aria-label="Calculator display">
+                <div id="history" class="display-history text-gray-400 mono" aria-hidden="true">&nbsp;</div>
+                <div id="current" class="display-current text-white font-semibold mono" aria-live="polite">0</div>
+            </div>
+
+            <div id="keypad" class="grid grid-cols-4 gap-3">
+                <button class="focus-ring rounded-lg py-3 px-2 bg-slate-700 text-gray-200 font-medium operator-hover active:btn-press transition-all" data-action="AC" aria-label="All Clear">AC</button>
+                <button class="focus-ring rounded-lg py-3 px-2 bg-slate-700 text-gray-200 font-medium hover-glow active:btn-press transition-all" data-action="C" aria-label="Clear">C</button>
+                <button class="focus-ring rounded-lg py-3 px-2 bg-slate-700 text-gray-200 font-medium hover-glow active:btn-press transition-all" data-action="percent" aria-label="Percent">%</button>
+                <button class="focus-ring rounded-lg py-3 px-2 bg-[rgba(43,140,255,0.12)] text-ind-cobalt font-semibold operator-hover active:btn-press transition-all" data-op="/" aria-label="Divide">÷</button>
+
+                <button class="focus-ring rounded-lg py-4 px-2 bg-neutral-matte text-gray-100 font-semibold hover-glow active:btn-press transition-all" data-num="7" aria-label="7">7</button>
+                <button class="focus-ring rounded-lg py-4 px-2 bg-neutral-matte text-gray-100 font-semibold hover-glow active:btn-press transition-all" data-num="8" aria-label="8">8</button>
+                <button class="focus-ring rounded-lg py-4 px-2 bg-neutral-matte text-gray-100 font-semibold hover-glow active:btn-press transition-all" data-num="9" aria-label="9">9</button>
+                <button class="focus-ring rounded-lg py-4 px-2 bg-[rgba(255,122,0,0.12)] text-ind-orange font-semibold operator-hover active:btn-press transition-all" data-op="*" aria-label="Multiply">×</button>
+
+                <button class="focus-ring rounded-lg py-4 px-2 bg-neutral-matte text-gray-100 font-semibold hover-glow active:btn-press transition-all" data-num="4" aria-label="4">4</button>
+                <button class="focus-ring rounded-lg py-4 px-2 bg-neutral-matte text-gray-100 font-semibold hover-glow active:btn-press transition-all" data-num="5" aria-label="5">5</button>
+                <button class="focus-ring rounded-lg py-4 px-2 bg-neutral-matte text-gray-100 font-semibold hover-glow active:btn-press transition-all" data-num="6" aria-label="6">6</button>
+                <button class="focus-ring rounded-lg py-4 px-2 bg-[rgba(43,140,255,0.12)] text-ind-cobalt font-semibold operator-hover active:btn-press transition-all" data-op="-" aria-label="Subtract">−</button>
+
+                <button class="focus-ring rounded-lg py-4 px-2 bg-neutral-matte text-gray-100 font-semibold hover-glow active:btn-press transition-all" data-num="1" aria-label="1">1</button>
+                <button class="focus-ring rounded-lg py-4 px-2 bg-neutral-matte text-gray-100 font-semibold hover-glow active:btn-press transition-all" data-num="2" aria-label="2">2</button>
+                <button class="focus-ring rounded-lg py-4 px-2 bg-neutral-matte text-gray-100 font-semibold hover-glow active:btn-press transition-all" data-num="3" aria-label="3">3</button>
+                <button class="focus-ring rounded-lg py-4 px-2 bg-[rgba(255,122,0,0.12)] text-ind-orange font-semibold operator-hover active:btn-press transition-all" data-op="+" aria-label="Add">+</button>
+
+                <button class="focus-ring rounded-lg col-span-2 py-4 px-2 bg-neutral-matte text-gray-100 font-semibold hover-glow active:btn-press transition-all" data-num="0" aria-label="0">0</button>
+                <button class="focus-ring rounded-lg py-4 px-2 bg-neutral-matte text-gray-100 font-semibold hover-glow active:btn-press transition-all" data-num="." aria-label="Decimal">.</button>
+                <button class="focus-ring rounded-lg py-4 px-2 bg-[rgba(34,197,94,0.12)] text-signal-green font-bold operator-hover active:btn-press transition-all" data-action="=" aria-label="Equals">=</button>
+            </div>
+
+            <p class="mt-4 text-xs text-gray-500">Keyboard: Numpad /,*,-,+,Enter,Backspace(Delete)=C, Esc=AC</p>
+        </section>
+    </main>
+
+    <script>
+        (function(){
+            let tokens = [];
+            let current = "0";
+            const maxDisplay = 20;
+            const precision = 12;
+            const historyEl = document.getElementById('history');
+            const currentEl = document.getElementById('current');
+            const keypad = document.getElementById('keypad');
+
+            function parseNumberStr(s) {
+                s = String(s);
+                if (s === '') s = '0';
+                const neg = s.startsWith('-');
+                if (neg) s = s.slice(1);
+                if (!s.includes('.')) {
+                    return { int: BigInt(s || '0'), scale: 0, neg };
+                }
+                const parts = s.split('.');
+                const frac = parts[1].replace(/0+$/,'');
+                const scale = frac.length;
+                const int = BigInt((parts[0] || '0') + (frac || '')) || BigInt(0);
+                return { int, scale, neg };
+            }
+
+            function toNumberStr({int, scale, neg}) {
+                if (int === undefined) return '0';
+                let s = int.toString();
+                if (scale === 0) {
+                    s = s;
+                } else {
+                    if (s.length <= scale) {
+                        s = '0'.repeat(scale - s.length + 1) + s;
+                    }
+                    const i = s.slice(0, s.length - scale);
+                    const f = s.slice(s.length - scale);
+                    s = i + '.' + f;
+                    s = s.replace(/\.(\d*?)0+$/,'.$1').replace(/\.$/,'');
+                }
+                s = s.replace(/^0+([1-9])/, '$1');
+                s = s === '' ? '0' : s;
+                if (s.startsWith('0') && s !== '0' && !s.startsWith('0.')) s = s.replace(/^0+/, '');
+                if (neg && s !== '0') s = '-' + s;
+                return s;
+            }
+
+            function normalize(a, b) {
+                const scale = Math.max(a.scale, b.scale);
+                const aInt = a.int * (BigInt(10) ** BigInt(scale - a.scale));
+                const bInt = b.int * (BigInt(10) ** BigInt(scale - b.scale));
+                return { aInt, bInt, scale };
+            }
+
+            function addStrings(aStr, bStr) {
+                const a = parseNumberStr(aStr);
+                const b = parseNumberStr(bStr);
+                if (a.neg === b.neg) {
+                    const { aInt, bInt, scale } = normalize(a, b);
+                    const res = aInt + bInt;
+                    return toNumberStr({ int: res, scale, neg: a.neg });
+                } else {
+                    const { aInt, bInt, scale } = normalize(a, b);
+                    const res = aInt - bInt;
+                    const neg = res < 0n;
+                    return toNumberStr({ int: neg ? -res : res, scale, neg });
+                }
+            }
+
+            function subStrings(aStr, bStr) {
+                const b = parseNumberStr(bStr);
+                b.neg = !b.neg;
+                return addStrings(aStr, toNumberStr(b));
+            }
+
+            function mulStrings(aStr, bStr) {
+                const a = parseNumberStr(aStr);
+                const b = parseNumberStr(bStr);
+                const res = a.int * b.int;
+                const scale = a.scale + b.scale;
+                const neg = a.neg !== b.neg;
+                return toNumberStr({ int: res < 0n ? -res : res, scale, neg });
+            }
+
+            function divStrings(aStr, bStr) {
+                const a = parseNumberStr(aStr);
+                const b = parseNumberStr(bStr);
+                if (b.int === 0n) return 'Error';
+                const numer = a.int * (BigInt(10) ** BigInt(precision));
+                const quot = numer / b.int;
+                const scale = precision + a.scale - b.scale;
+                const neg = a.neg !== b.neg;
+                return toNumberStr({ int: quot < 0n ? -quot : quot, scale, neg });
+            }
+
+            function evaluateTokens(toks) {
+                if (!toks || toks.length === 0) return "0";
+                const outQ = [];
+                const opStack = [];
+                const precedence = { '+':1, '-':1, '*':2, '/':2 };
+                for (let tk of toks) {
+                    if (typeof tk === 'string' && /^[+\-*/]$/.test(tk)) {
+                        while (opStack.length && precedence[opStack[opStack.length-1]] >= precedence[tk]) {
+                            outQ.push(opStack.pop());
+                        }
+                        opStack.push(tk);
+                    } else {
+                        outQ.push(tk);
+                    }
+                }
+                while (opStack.length) outQ.push(opStack.pop());
+                const stack = [];
+                for (let tk of outQ) {
+                    if (typeof tk === 'string' && /^[+\-*/]$/.test(tk)) {
+                        const b = stack.pop();
+                        const a = stack.pop();
+                        if (b === undefined || a === undefined) return 'Error';
+                        let res;
+                        if (tk === '+') res = addStrings(a, b);
+                        else if (tk === '-') res = subStrings(a, b);
+                        else if (tk === '*') res = mulStrings(a, b);
+                        else if (tk === '/') res = divStrings(a, b);
+                        if (res === 'Error') return res;
+                        stack.push(res);
+                    } else {
+                        stack.push(tk);
+                    }
+                }
+                return stack[0] === undefined ? '0' : stack[0];
+            }
+
+            function refreshDisplay() {
+                historyEl.textContent = tokens.join(' ') || '\u00A0';
+                currentEl.textContent = (current.length > maxDisplay) ? (current.slice(0,maxDisplay) + '…') : current;
+            }
+
+            function inputNumber(d) {
+                if (current === 'Error') current = '0';
+                if (d === '.' && current.includes('.')) return;
+                if (current === '0' && d !== '.') {
+                    current = d;
+                } else {
+                    current += d;
+                }
+                refreshDisplay();
+            }
+
+            function applyOperator(op) {
+                if (current === 'Error') { tokens = []; current = '0'; refreshDisplay(); return; }
+                if (current !== '') {
+                    tokens.push(current);
+                }
+                const last = tokens[tokens.length-1];
+                if (typeof last === 'string' && /^[+\-*/]$/.test(last)) {
+                    tokens[tokens.length-1] = op;
+                } else {
+                    tokens.push(op);
+                }
+                current = '0';
+                refreshDisplay();
+            }
+
+            function doEquals() {
+                if (current === 'Error') { tokens = []; current = '0'; refreshDisplay(); return; }
+                if (current !== '') tokens.push(current);
+                const result = evaluateTokens(tokens);
+                tokens = [];
+                current = String(result);
+                refreshDisplay();
+            }
+
+            function doClearEntry() {
+                if (current === 'Error') { current = '0'; tokens = []; refreshDisplay(); return; }
+                current = '0';
+                refreshDisplay();
+            }
+
+            function doAllClear() {
+                tokens = [];
+                current = '0';
+                refreshDisplay();
+            }
+
+            function doPercent() {
+                try {
+                    if (current === '0' || current === 'Error') return;
+                    current = divStrings(current, '100');
+                    refreshDisplay();
+                } catch (e) {}
+            }
+
+            keypad.addEventListener('click', (e) => {
+                const btn = e.target.closest('button');
+                if (!btn) return;
+                btn.classList.add('btn-press');
+                setTimeout(()=>btn.classList.remove('btn-press'), 140);
+                const num = btn.dataset.num;
+                const op = btn.dataset.op;
+                const action = btn.dataset.action;
+                if (num !== undefined) {
+                    inputNumber(num);
+                } else if (op !== undefined) {
+                    applyOperator(op);
+                } else if (action) {
+                    if (action === '=') doEquals();
+                    else if (action === 'C') doClearEntry();
+                    else if (action === 'AC') doAllClear();
+                    else if (action === 'percent') doPercent();
+                }
+            });
+
+            window.addEventListener('keydown', (e) => {
+                if (e.key >= '0' && e.key <= '9') {
+                    inputNumber(e.key);
+                    e.preventDefault();
+                    return;
+                }
+                if (e.key === '.' || e.key === ',') { inputNumber('.'); e.preventDefault(); return; }
+                if (e.key === 'Enter' || e.key === '=') { doEquals(); e.preventDefault(); return; }
+                if (e.key === '+' || e.key === '-' || e.key === '*' || e.key === '/') {
+                    applyOperator(e.key);
+                    e.preventDefault();
+                    return;
+                }
+                if (e.key === 'Backspace' || e.key === 'Delete') { doClearEntry(); e.preventDefault(); return; }
+                if (e.key === 'Escape') { doAllClear(); e.preventDefault(); return; }
+                if (e.code && e.code.startsWith('Numpad')) {
+                    const k = e.code.replace('Numpad','');
+                    if (!isNaN(k)) { inputNumber(k); e.preventDefault(); return; }
+                    if (k === 'Decimal') { inputNumber('.'); e.preventDefault(); return; }
+                    if (k === 'Add') { applyOperator('+'); e.preventDefault(); return; }
+                    if (k === 'Subtract') { applyOperator('-'); e.preventDefault(); return; }
+                    if (k === 'Multiply') { applyOperator('*'); e.preventDefault(); return; }
+                    if (k === 'Divide') { applyOperator('/'); e.preventDefault(); return; }
+                    if (k === 'Enter') { doEquals(); e.preventDefault(); return; }
+                }
+            });
+
+            refreshDisplay();
+
+            window._calc = { tokens, get current(){return current} };
+        })();
+    </script>
+</body>
+</html>
